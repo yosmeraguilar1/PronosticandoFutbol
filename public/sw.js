@@ -1,5 +1,5 @@
-const CACHE_NAME = 'cuotabase-shell-v2';
-const API_CACHE = 'cuotabase-api-v1';
+const CACHE_NAME = 'cuotabase-shell-v3';
+const API_CACHE = 'cuotabase-api-v2';
 
 const PRECACHE_URLS = [
   '/',

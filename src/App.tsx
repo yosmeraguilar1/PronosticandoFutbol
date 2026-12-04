@@ -34,6 +34,10 @@ import { TeamHistoryView } from './components/TeamHistoryView';
 import { BetSlipView, PickStatus, TrackedPick } from './components/BetSlipView';
 import { CombosView } from './components/CombosView';
 import { OfflineIndicator } from './components/PWAInstallButton';
+import {
+  buildLiveBootstrap,
+  fetchRealTeamHistory,
+} from './services/liveFootballService';
 
 type ActiveTab = 'predictor' | 'combos' | 'fixtures' | 'history' | 'betslip';
 
@@ -87,6 +91,7 @@ export default function App() {
   const [upcomingFixtures, setUpcomingFixtures] =
     useState<UpcomingFixture[]>(UPCOMING_FIXTURES);
   const [isLoadingLive, setIsLoadingLive] = useState<boolean>(true);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   const [modelConfig, setModelConfig] = useState<ModelConfig>(() =>
@@ -103,8 +108,10 @@ export default function App() {
   const [homeTeamId, setHomeTeamId] = useState<string>('real-madrid');
   const [awayTeamId, setAwayTeamId] = useState<string>('barcelona');
   const [historyTeamId, setHistoryTeamId] = useState<string>('real-madrid');
-  const [marketOdds, setMarketOdds] = useState<MarketOdds>(
-    UPCOMING_FIXTURES[0].marketOdds!
+  const [marketOdds, setMarketOdds] = useState<MarketOdds>(() =>
+    synthesizeMarketOdds(
+      predictMatch(INITIAL_TEAMS[0], INITIAL_TEAMS[1], DEFAULT_MODEL_CONFIG)
+    )
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -114,18 +121,35 @@ export default function App() {
 
   const fetchLiveBootstrap = useCallback(async (isManualRefresh = false) => {
     setIsLoadingLive(true);
+    setLiveError(null);
     try {
-      const res = await fetch('/api/bootstrap');
-      if (!res.ok) throw new Error('HTTP error');
-      const data = (await res.json()) as BootstrapResponse;
+      let data: BootstrapResponse | null = null;
 
-      if (data.teams && data.teams.length > 0 && data.upcomingFixtures) {
+      // 1. Primary: server/serverless API (/api/bootstrap on Express & Vercel)
+      try {
+        const res = await fetch('/api/bootstrap');
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          const parsed = (await res.json()) as BootstrapResponse;
+          if (parsed && Array.isArray(parsed.teams) && parsed.teams.length > 0) {
+            data = parsed;
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+
+      // 2. Fallback: direct browser fetch to official ESPN CORS API
+      if (!data) {
+        data = await buildLiveBootstrap();
+      }
+
+      if (data && data.teams && data.teams.length > 0 && data.upcomingFixtures) {
         setTeams(data.teams);
         setUpcomingFixtures(data.upcomingFixtures);
         setLastUpdated(data.lastUpdated);
 
         if (data.upcomingFixtures.length > 0) {
-          // Pick a featured upcoming scheduled match (prefer Real Madrid / Barcelona / Liverpool / Premier or first scheduled)
           const preferred =
             data.upcomingFixtures.find(
               (f) =>
@@ -151,8 +175,9 @@ export default function App() {
         }
       }
     } catch {
+      setLiveError('No se pudo conectar con el calendario oficial en vivo.');
       if (isManualRefresh) {
-        showNotice('No se pudo conectar al calendario en vivo; usando base local');
+        showNotice('No se pudo conectar al calendario en vivo; comprueba tu conexión');
       }
     } finally {
       setIsLoadingLive(false);
@@ -168,13 +193,25 @@ export default function App() {
   const hydrateTeamSchedule = useCallback(async (team: TeamProfile | undefined) => {
     if (!team || !team.espnId || !team.espnLeague || team.hasLoadedSchedule) return;
     try {
-      const res = await fetch(
-        `/api/team-history?espnLeague=${encodeURIComponent(
-          team.espnLeague
-        )}&espnId=${encodeURIComponent(team.espnId)}`
-      );
-      if (!res.ok) return;
-      const data = (await res.json()) as TeamHistoryApiResponse;
+      let data: TeamHistoryApiResponse | null = null;
+      try {
+        const res = await fetch(
+          `/api/team-history?espnLeague=${encodeURIComponent(
+            team.espnLeague
+          )}&espnId=${encodeURIComponent(team.espnId)}`
+        );
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          data = (await res.json()) as TeamHistoryApiResponse;
+        }
+      } catch {
+        // Fallback below
+      }
+
+      if (!data) {
+        data = await fetchRealTeamHistory(team.espnLeague, team.espnId);
+      }
+
       setTeams((prev) =>
         prev.map((t) => {
           if (t.id !== team.id) return t;
@@ -854,8 +891,11 @@ export default function App() {
             <CombosView
               teams={teams}
               fixtures={upcomingFixtures}
+              isLoading={isLoadingLive}
+              liveError={liveError}
               modelConfig={modelConfig}
               bankroll={bankroll}
+              onRefresh={() => fetchLiveBootstrap(true)}
               onOpenInPredictor={handleLoadFixture}
               onAddComboToSlip={handleAddPickToSlip}
             />
@@ -866,6 +906,7 @@ export default function App() {
               teams={teams}
               fixtures={upcomingFixtures}
               isLoading={isLoadingLive}
+              liveError={liveError}
               lastUpdated={lastUpdated}
               modelConfig={modelConfig}
               onRefresh={() => fetchLiveBootstrap(true)}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, Check, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Check, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import {
   ComboLeg,
   MultiMatchCombo,
@@ -11,8 +11,11 @@ import { LeagueId, ModelConfig, TeamProfile, UpcomingFixture } from '../types/fo
 interface CombosViewProps {
   teams: TeamProfile[];
   fixtures: UpcomingFixture[];
+  isLoading?: boolean;
+  liveError?: string | null;
   modelConfig: ModelConfig;
   bankroll: number;
+  onRefresh?: () => void;
   onOpenInPredictor: (fixtureId: string) => void;
   onAddComboToSlip: (params: {
     fixtureLabel: string;
@@ -27,8 +30,11 @@ interface CombosViewProps {
 export const CombosView: React.FC<CombosViewProps> = ({
   teams,
   fixtures,
+  isLoading,
+  liveError,
   modelConfig,
   bankroll,
+  onRefresh,
   onOpenInPredictor,
   onAddComboToSlip,
 }) => {
@@ -197,7 +203,27 @@ export const CombosView: React.FC<CombosViewProps> = ({
       </section>
 
       {/* 4 Strategy Combo Cards */}
-      {combos.length === 0 ? (
+      {isLoading && fixtures.length === 0 ? (
+        <section className="rounded-lg border border-slate-800 bg-[#111827] p-6 space-y-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-14 rounded bg-slate-800/50 animate-pulse" />
+          ))}
+        </section>
+      ) : fixtures.length === 0 && liveError ? (
+        <section className="rounded-lg border border-slate-800 bg-[#111827] p-8 text-center">
+          <p className="text-sm font-medium text-slate-200">{liveError}</p>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-sky-500"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Reintentar carga en vivo</span>
+            </button>
+          )}
+        </section>
+      ) : combos.length === 0 ? (
         <section className="rounded-lg border border-slate-800 bg-[#111827] p-8 text-center">
           <p className="text-sm font-medium text-slate-200">
             No hay suficientes partidos disponibles en esta ventana y liga para armar combos de {legCount} selecciones.

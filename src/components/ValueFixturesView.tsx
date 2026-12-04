@@ -13,6 +13,7 @@ interface ValueFixturesViewProps {
   teams: TeamProfile[];
   fixtures: UpcomingFixture[];
   isLoading: boolean;
+  liveError?: string | null;
   lastUpdated: string | null;
   modelConfig: ModelConfig;
   onRefresh: () => void;
@@ -50,6 +51,7 @@ export const ValueFixturesView: React.FC<ValueFixturesViewProps> = ({
   teams,
   fixtures,
   isLoading,
+  liveError,
   lastUpdated,
   modelConfig,
   onRefresh,
@@ -293,6 +295,20 @@ export const ValueFixturesView: React.FC<ValueFixturesViewProps> = ({
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="h-11 rounded bg-slate-800/50 animate-pulse" />
             ))}
+          </div>
+        ) : fixtures.length === 0 ? (
+          <div className="p-10 text-center">
+            <p className="text-sm font-medium text-slate-200">
+              {liveError || 'No hay partidos oficiales programados en los próximos 14 días.'}
+            </p>
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-sky-500"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Reintentar carga en vivo</span>
+            </button>
           </div>
         ) : displayed.length === 0 ? (
           <div className="p-10 text-center">
