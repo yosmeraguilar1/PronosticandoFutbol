@@ -1,0 +1,6 @@
+{
+  "name": "CuotaBase",
+  "description": "Plataforma de análisis estadístico histórico y predicción cuantitativa de apuestas de fútbol para goles, marcadores exactos y resultados finales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "/",
+  "name": "CuotaBase — Predicción de Fútbol y Análisis Estadístico",
+  "short_name": "CuotaBase",
+  "description": "Plataforma de análisis estadístico histórico y predicción cuantitativa de apuestas de fútbol para goles, marcadores exactos y resultados finales.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0B111A",
+  "background_color": "#0B111A",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Predictor de Partidos",
+      "short_name": "Predictor",
+      "url": "/?tab=predictor"
+    },
+    {
+      "name": "Mejores Combos",
+      "short_name": "Combos",
+      "url": "/?tab=combos"
+    },
+    {
+      "name": "Próximos Partidos",
+      "short_name": "Partidos",
+      "url": "/?tab=fixtures"
+    }
+  ]
+}
