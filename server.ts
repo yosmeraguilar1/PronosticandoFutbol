@@ -2,15 +2,14 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
-import { generateCuotaBasePng } from './serverIcon';
+import { generateCuotaBasePng } from './serverIcon.ts';
 import {
   buildLiveBootstrap,
   fetchRealTeamHistory,
-} from './src/services/liveFootballService';
+} from './src/services/liveFootballService.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
   const app = express();
@@ -71,6 +70,7 @@ async function startServer() {
   });
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
